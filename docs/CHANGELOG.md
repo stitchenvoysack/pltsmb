@@ -1,0 +1,119 @@
+# Changelog
+
+## Unreleased
+
+### Journal, money stats, expiry switch, chart sizing
+- Journal on the new Desk: every trade in your journal (stock and option) plus open option positions, newest
+  first, grouped by day with each day's P&L; search and an All / Options / Stock filter; option trades open in
+  the trade drawer. A trade you typed in or imported from a CSV can be removed (Remove, then confirm); fills and
+  trades the tracker recorded can't. Each removal is written to the change log.
+- Results: biggest drop of your running P&L from a high (and the day it bottomed), how far below your high you
+  are, losses in a row now and the longest run (closed trades in the current view; open positions left out,
+  repeats kept), and a "Trade number of the day" breakdown (numbered before any filter).
+- Expiry switch for the option picks: Next (the default, unchanged) / 3d+ / 7d+ picks the first expiration at
+  least 3 or 7 calendar days out. On the new Desk's Signals card, the Live Desk's top bar (shared setting), the
+  strikes dialog, and the options ticket on the Tracker screen (Weekly only). Options flow gets Nearest / 3d+ /
+  7d+ buttons that set the tracked expiration. Your rules are unchanged.
+- Charts: the opening-range and index-lean charts draw at their real width, so labels stay readable on any
+  screen (fewer time labels on a phone). Live Desk candles: a line further than 1.2x the candles' range is
+  pinned to the edge with an arrow instead of squashing the candles, and once the session has 6 candles only the
+  last 30 minutes of pre-market are kept.
+
+### Palette, day strip, alerts, add a trade, morning brief (phase 5)
+- Go to (⌘K, Ctrl+K or `/` when not typing): jump to any screen, open any ticker's chart (board or not), or
+  add a trade. Arrow keys, Enter, Esc; focus returns where it was.
+- Day strip on Results and Session recap: the last 10 weekdays with your trade count on each, holidays shown
+  closed, ‹ › a week at a time. On Results, picking a day shows only that session (pick it again or "All days"
+  to go back); the range buttons clear it.
+- Alerts panel under the bell: today's alerts from `trader/live_alerts.jsonl`, newest first, with whether macOS
+  took the banner and whether it was spoken (alerts from before this change say "not recorded"), the price
+  feed's state now, and a note when the feed stopped and never came back. When and what the watcher alerts on
+  is unchanged; it now only records the banner/voice result.
+- Add a trade (Results, or Go to): a closed long call or put by hand, or a CSV of them (template download, up to
+  500 rows, 128 KB). Each trade's id comes from what it is, so the same file imported twice adds nothing; bad
+  rows are listed by line. They show in Results as "unpriced" (no recorded bid path). Open positions still go
+  through Mark taken on the Desk.
+- Morning brief (#brief): today's rules with an early-close flag, the next Fed/CPI/jobs release and other
+  calendar days, earnings in the next 7 days for your board with the implied move (at-the-money straddle on the
+  first expiry after the report; timing only when the date is confirmed; "unavailable" when the options have no
+  bid/ask), SPY/QQQ/IWM flip, walls and the week's expected-move band, pre-market gaps, and where each number
+  comes from.
+- Fix: a key-levels card saved by an older version of the app (no build time) is worked out again instead of
+  failing (QQQ showed "something went wrong").
+- Not built: overnight notes (no source), a Journal view on the new Desk.
+
+### Results, trade detail and session recap (phase 4)
+- **Recording (starts with your next trade):** from the moment you mark a trade taken on the Desk, the option's bid
+  is saved once a minute until 4:00 PM on the day of your last sell (`trader/trade_paths/`, kept 45 days). The
+  live watcher records all session whenever the app is running (no Desk tab needs to be open; with the app
+  closed nothing is recorded). When you mark it taken the server also saves
+  the context: session window, SPY gamma regime, index lean and its rule, the stock's opening range and chase
+  limits, nearest walls, and the cost against your per-trade limit. Anything it can't read is listed as missing.
+- **Per trade, at the bid:** peak, low before the peak, time to peak, which of your sell-ladder steps it reached
+  (+30 / +55 / +80, from your rules), whether the −15% stop came first, and whether the stop cut a winner (it
+  dipped to the stop, then ran past the first step by 4:00 PM). Saved into the journal at the close and again
+  after 4:00 PM, so results outlive the path files.
+- **Results view** (`/workspace#results`): steps reached and stopped, each with k/n and a Wilson 95% range
+  (6/9 → 35.4–87.9%), a small-sample flag under 10 trades, outcome mix, stop-cut-a-winner count, median time to
+  peak, median peak ÷ dip, P&L, the trade list with each path, and breakdowns by 30-minute entry bucket, side,
+  index vs single name, ticker and grade. Filters: today / 5 / 20 sessions / all, side, index or single, grade.
+  The same contract again within 15 minutes stays in the list and P&L but counts once in hit rates. "Stopped"
+  means the bid hit your stop before your first step, even if it ticked up first.
+- **Trade drawer:** milestone track, playback (entry, low before peak, steps, peak, each sell), why and grade,
+  context at entry, and your rules checked at that moment (window, cost, chase limit, with the lean).
+- **Session recap** (`/workspace#recap`, from 4:05 PM; ‹ › for earlier days): tiles (trades, won, P&L, rules
+  broken), trades grouped by how far they ran, SPY levels touched and when, and the index lean.
+- Known gaps: trades from before this change, broker imports and manual trades have no path, so they show as
+  "unpriced" (counted, never as a 0% peak). Option bids come from free, delayed Yahoo chains, about a minute
+  apart. SPY levels in a recap use the saved levels, and SPY bars exist only for the last few sessions. No
+  1-minute stock chart in the drawer yet.
+
+### New Desk page (wireframe B1, alongside the old screens)
+- **`/workspace`**: one page with a top bar (market open / closed, ET clock, colours), a sidebar that collapses,
+  today's guardrails (trades, day P&L against the lock, losses in a row, per-trade limits) and the session window.
+- **Market regime row:** SPY gamma regime and distance to the flip, the index lean and since when, trend / chop
+  day, VIX. Each says "last session" or "unavailable" instead of showing an old or empty number as current.
+- **Opening-range chart** for SPY, QQQ, IWM or any board stock, as candles or a line: the range shaded, range
+  high / low, VWAP, chase limits, previous close, gamma flip, walls and max pain, the lean lane under it, levels
+  off the chart named below it, a crosshair you can move with ← → (Home / End, Esc), and a text summary for
+  screen readers. Data from the new `/api/orb` (Yahoo 5-minute bars, delayed).
+- **Signal cards** for board stocks at a trigger: the reason, the picked contract, its cost and max loss, the
+  context tags, and "Mark as taken" / "Skip + reason". These only record what you did; nothing places an order.
+  A contract over your per-trade limit says so and can't be marked. Locked days show LOCKED instead.
+- **Holding** cards priced at the bid with a sell-ladder bar (stop, +30 / +55 / +80 steps, where you are now),
+  best %, time in trade, the pace note and stop / flat-by warnings. Right rail: Key levels card and watchlist.
+- Light and dark, phone to wide screen. The old Tracker and Live Desk pages are unchanged and still there.
+- The Key levels card's styles moved into `levels.js` so both pages can use it. `/api/desk-context` now also
+  returns the VIX level.
+
+### Index lean timeline (phase 3)
+- **Live Desk:** an Index lean card shows SPY across the session, a Calls / Puts / Neither lane under it (paler
+  for half weight), a marker at every change and a Reads list: one line per change naming the rule that fired.
+- Rules (`tradectx.RULES`), checked on each completed 5-minute bar after the opening range: R1 calls when SPY and
+  QQQ are both above VWAP and their range high; R2 calls at half weight when one is and the other is in between;
+  R3 / R4 the same for puts below VWAP and the range low; R5 neither and sit aside when they point opposite ways;
+  R6 neither when both are in between. The options card's COUNTER-TREND / WITH LEAN tags use the same rules.
+- Weekends and holidays replay the last session, marked stale. Data: Yahoo 5-minute bars (delayed).
+- Known gaps: the lean ignores options flow and dealer gamma (by design for now); no 30-minute choppy-tape flag.
+
+
+### Key levels and data honesty (phase 1)
+- **Key levels card** on the Tracker page for SPY, QQQ and IWM: gamma regime, distance to the flip, put-wall to
+  call-wall corridor, a ladder of levels within ±0.30% (dashed beyond), max pain and the 7-day expected-move band.
+- Levels are estimated once each weekday at 9:00 from free, delayed option chains (open interest updates
+  overnight) and saved in `trader/levels/`. A refresh button reads them again. Distances follow the live price.
+- **Freshness:** each value carries its source, its data time and fresh / stale / unavailable. Weekends and
+  holidays show the last session as stale. Missing data shows "unavailable", never 0.
+- **Live Desk chart:** previous close, gamma flip and walls drawn as lines; levels outside the chart are named.
+- Data: Yahoo option chains and daily quotes. Known gaps: walls and flip are estimates and can differ from paid
+  sources; the line/candles toggle and keyboard crosshair are not built.
+
+### Context on trade and held cards (phase 2)
+- Options cards show ROOM TIGHT, STRETCHED or INSIDE EM, COUNTER-TREND or WITH LEAN, EXP TODAY and the
+  SPY/QQQ index lean. Tags never change a signal or verdict.
+- Live Desk: SPY gamma chip in the top strip and a gamma chip per stock read with the trend/chop chip.
+- Held options: one pace note (drawdown, air-pocket, press zone, time-stop), +30/+55/+80 milestone dots, best %
+  and time in trade.
+- Held options are priced at the bid (what selling now would get), so P&L, pace notes and the stop alert are
+  fill-realistic. The stop can fire a little earlier than before when spreads are wide.
+- Known gap: the index lean needs the opening range, so it is blank before 10:00.
